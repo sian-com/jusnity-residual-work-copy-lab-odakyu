@@ -1,4 +1,4 @@
-name: jusnity-residual-work-copy-lab
+name: jusnity-residual-work-copy-lab-main
 
 services:
   db:
@@ -9,6 +9,7 @@ services:
       POSTGRES_PASSWORD: lab_pg_root_demo_pass_change_me
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - dbdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d lab_workcopy"]
       interval: 2s
@@ -29,4 +30,5 @@ services:
       - "127.0.0.1:${LAB_PORT:-49220}:8000"
 
 volumes:
+  dbdata:
   workspace:

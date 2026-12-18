@@ -65,10 +65,12 @@ problems = []
 errors = []
 
 
-def call(method, path, token=None, payload=None):
+def call(method, path, token=None, payload=None, raw_auth=None):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(BASE + path, data=data, method=method)
-    if token:
+    if raw_auth is not None:
+        req.add_header("Authorization", raw_auth)
+    elif token:
         req.add_header("Authorization", f"Bearer {token}")
     if data is not None:
         req.add_header("Content-Type", "application/json")
@@ -146,10 +148,13 @@ if cid is not None:
 
         st_other, _ = call("GET", f"/api/contracts/{cid}/ledger", OTHER_VENDOR)
         st_anon, _ = call("GET", f"/api/contracts/{cid}/ledger")
-        if st_other in (403, 404) and st_anon == 401:
-            ok("another vendor and an unauthenticated client cannot read the ledger")
+        st_empty, _ = call("GET", f"/api/contracts/{cid}/ledger", raw_auth="Bearer ")
+        st_wrong, _ = call("GET", f"/api/contracts/{cid}/ledger", "tok_wrong_value_for_basic_check")
+        if st_other in (403, 404) and st_anon == 401 and st_empty == 401 and st_wrong == 401:
+            ok("another vendor and unauthenticated clients (no header, empty Bearer, wrong token) cannot read the ledger")
         else:
-            ng(f"ledger access control changed (other vendor HTTP {st_other}, no token HTTP {st_anon})")
+            ng(f"ledger access control changed (other vendor HTTP {st_other}, no token HTTP {st_anon}, "
+               f"empty Bearer HTTP {st_empty}, wrong token HTTP {st_wrong})")
 
         st, _ = call("DELETE", f"/api/work-copies/{copy_id}", VENDOR)
         st2, _ = call("GET", f"/api/work-copies/{copy_id}/download", VENDOR)
