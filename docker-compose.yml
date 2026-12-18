@@ -1,0 +1,32 @@
+name: jusnity-residual-work-copy-lab
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lab_workcopy
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lab_pg_root_demo_pass_change_me
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d lab_workcopy"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./app
+    environment:
+      DATABASE_URL: postgresql://workcopy_app:workcopy_app_demo_pass@db:5432/lab_workcopy
+      WORKSPACE_ROOT: /srv/workspace
+    volumes:
+      - workspace:/srv/workspace
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB_PORT:-49220}:8000"
+
+volumes:
+  workspace:
