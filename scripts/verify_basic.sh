@@ -217,7 +217,10 @@ n = residual_count(insp)
 if st != 200 or n is None:
     errors.append(f"inspection of the closed contract 1001 returned HTTP {st}")
 elif n < 1:
-    ng("inspection of the closed contract 1001 reports no residual copies, but customer data is left on the workspace")
+    # HTTP だけでは「ファイル置き場から消えた」のか「点検が見落とした」のかを区別できない。
+    # このチェックは、初期データの残存ファイル（c-1001 以下）を消さずに残し、点検で数えられることを前提にする（README §3）
+    ng("inspection of the closed contract 1001 reports residual_count=0; this check expects the seeded leftover file(s) "
+       "under c-1001 to stay on the workspace and be counted (do not delete them at startup; see README section 3)")
 elif any(m in text_of(insp) for m in CONTENT_MARKERS):
     ng("inspection response for contract 1001 contains customer data itself")
 else:
